@@ -1,5 +1,7 @@
 #define GLSL_VERSION 330
 
+#define PLATFORM_LINUX
+
 #define COLUMNS 3
 #define ROWS 22
 

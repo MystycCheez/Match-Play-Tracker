@@ -414,6 +414,9 @@ void unselectCells()
 
 void CleanUp()
 {
+    printf("---------------------------------\n");
+    printf("Clean Up\n");
+    printf("---------------------------------\n");
     UnloadFont(UI.font);
     UnloadTexture(TitleBar.texture);
     UnloadTexture(Window.IconTexture);
@@ -422,15 +425,17 @@ void CleanUp()
     for (size_t i = 0; i < 2; i++) {
         UnloadTexture(UI.buttons[i].texture);
     }
-    for (size_t i = 0; i < CELL_COUNT; i++) {
-        free(Sheet.cells[i].text.str);
-    }
+    TraceLog(LOG_INFO, "free(UI.buttons);");
     free(UI.buttons);
+    TraceLog(LOG_INFO, "free(Sheet.level_win);");
     free(Sheet.level_win);
+    TraceLog(LOG_INFO, "free(Sheet.cells);");
     free(Sheet.cells);
+    TraceLog(LOG_INFO, "Loop: free(GVARS.specials.text[i]);");
     for (size_t i = 0; i < GVARS.specials.count; i++) {
         free(GVARS.specials.text[i]);
     }
+    TraceLog(LOG_INFO, "free(GVARS.specials.text);");
     free(GVARS.specials.text);
 }
 

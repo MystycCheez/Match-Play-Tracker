@@ -12,14 +12,18 @@
 #include "text.h"
 #include "get.h"
 
-#include "linked_list.h"
+// #include "linked_list.h"
 // #define malloc(X) debug_malloc(X, __FILE__, __LINE__, __FUNCTION__)
 // #define free(X) debug_free(X)
 
 void loadFont()
 {
-    // const char* font_file = "C:/Windows/Fonts/trebuc.ttf";
+    #ifdef PLATFORM_WINDOWS
+    const char* font_file = "C:/Windows/Fonts/trebuc.ttf";
+    #endif
+    #ifdef PLATFORM_LINUX
     const char* font_file = "/usr/share/fonts/TTF/FiraSans-Regular.ttf";
+    #endif
     UI.font = LoadFontEx(font_file, UI.fontSize, 0, 0);
 }
 
