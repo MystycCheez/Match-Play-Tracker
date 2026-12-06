@@ -6,7 +6,7 @@
     ACTION(A_SCOPEDECREASE, A_ScopeDecrease, "Scope decrease") \
     ACTION(A_SELECTCHAR, A_SelectChar, "Select char") \
     ACTION(A_SELECTALL, A_SelectAll, "Select all cell text") \
-    ACTION(A_SELECTALLATCURSORTOWARDSDIR, A_SelectAllAtCursorTowardsDir, "Select from cursor by dir") \
+    ACTION(A_SELECTALLFROMCURSORTOWARDSDIR, A_SelectAllFromCursorTowardsDir, "Select from cursor towards dir") \
     ACTION(A_MOVECURSOR, A_MoveCursor, "Move cursor") \
     ACTION(A_MOVECURSORBYTOKEN, A_MoveCursorByToken, "Move cursor by token") \
     ACTION(A_MOVECURSORTOSTART, A_MoveCursorToStart, "Move cursor to start") \
@@ -24,11 +24,10 @@
     ACTION(A_CUT_ALL, A_Cut_All, "Cut all cell text") \
     ACTION(A_PASTE, A_Paste, "Paste") \
     ACTION(A_PASTE_INTO_CELL, A_PasteIntoCell, "Overwrite cell with paste") \
-    ACTION(A_DELETE, A_Delete, "Delete") \
     ACTION(A_DELETECELLTEXT, A_DeleteCellText, "Delete cell text") \
     ACTION(A_DELETECELLTEXTANDENTERINTO, A_DeleteCellTextAndEnterInto, "Delete cell text; enter cell") \
     ACTION(A_DELETESELECTION, A_DeleteSelection, "Delete selection") \
-    ACTION(A_DELETECHAR, A_DeleteChar, "Delete char") \
+    ACTION(A_DELETE, A_Delete, "Delete char or selection") \
     ACTION(A_NAVIGATELEFT, A_NavigateLeft, "Navigate left") \
     ACTION(A_NAVIGATERIGHT, A_NavigateRight, "Navigate right") \
     ACTION(A_NAVIGATEUP, A_NavigateUp, "Navigate up") \

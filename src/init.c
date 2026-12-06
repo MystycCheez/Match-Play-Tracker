@@ -12,11 +12,11 @@
 #include "actions.h"
 #include "io.h"
 #include "functions.h"
-#include "gap_buffer.h"
+#include "text.h"
 #include "key.h"
 #include "get.h"
 
-#include "linked_list.h"
+// #include "linked_list.h"
 // #define malloc(X) debug_malloc(X, __FILE__, __LINE__, __FUNCTION__)
 // #define free(X) debug_free(X)
 
@@ -78,7 +78,7 @@ void initWindow()
     ClearWindowState(FLAG_WINDOW_HIDDEN);
     
     TitleBar.Image = LoadImage("resources/title-bar.png");
-    TitleBar.Texture = LoadTextureFromImage(TitleBar.Image);
+    TitleBar.texture = LoadTextureFromImage(TitleBar.Image);
     TitleBar.NPatch = (NPatchInfo){(Rectangle){0, 0, 1, UI.topBarHeight}, 0, 0, 0, 0, NPATCH_THREE_PATCH_HORIZONTAL};
     TitleBar.Rec = (Rectangle){0, 0, Window.Width, UI.topBarHeight};
 
@@ -113,7 +113,7 @@ void setGameText()
 {
     char** levelText = loadLevelText(GVARS.game);
     for (size_t i = 0; i < LEVEL_COUNT; i++) {
-        OverwriteStr(&Sheet.cellList[(i * 3) + 3].gapStr, levelText[i], 0);
+        SetText(&Sheet.cells[(i * 3) + 3].text, levelText[i]);
         free(levelText[i]);
     }
     free(levelText);
@@ -128,12 +128,12 @@ void initSheetText()
     char *s2 = strCreate(CELL_TEXT_LENGTH);
     sprintf(s1, "%zu", Sheet.players.s1);
     sprintf(s2, "%zu", Sheet.players.s2);
-    placeString(&Sheet.cellList[0].gapStr, "Stage");
-    placeString(&Sheet.cellList[CELL_COUNT - 3].gapStr, "Points");
-    placeString(&Sheet.cellList[1].gapStr, Sheet.players.p1);
-    placeString(&Sheet.cellList[2].gapStr, Sheet.players.p2);
-    placeString(&Sheet.cellList[CELL_COUNT - 2].gapStr, s1);
-    placeString(&Sheet.cellList[CELL_COUNT - 1].gapStr, s2);
+    PlaceString(&Sheet.cells[0].text, "Stage");
+    PlaceString(&Sheet.cells[CELL_COUNT - 3].text, "Points");
+    PlaceString(&Sheet.cells[1].text, Sheet.players.p1);
+    PlaceString(&Sheet.cells[2].text, Sheet.players.p2);
+    PlaceString(&Sheet.cells[CELL_COUNT - 2].text, s1);
+    PlaceString(&Sheet.cells[CELL_COUNT - 1].text, s2);
     free(s1);
     free(s2);
 
@@ -142,27 +142,30 @@ void initSheetText()
 
 void initSheet()
 {
-    Sheet.cellList = malloc(sizeof(Cell) * CELL_COUNT);
+    Sheet.cells = malloc(sizeof(Cell) * CELL_COUNT);
 
     for (size_t i = 0; i < CELL_COUNT; i++) {
-        Sheet.cellList[i].gapStr = InitGapStr(CELL_TEXT_LENGTH);
-        Sheet.cellList[i].alignment = ALIGN_CENTER;
-        Sheet.cellList[i].color = WHITE;
-        Sheet.cellList[i].highlight = TRANSPARENT;
-        Sheet.cellList[i].selectable = true;
+        Sheet.cells[i].text = (TextStruct){0};
+        for (size_t j = 0; j < CELL_TEXT_LENGTH; j++) {
+            Sheet.cells[i].text.str[j] = 0;
+        }
+        Sheet.cells[i].text.capacity = CELL_TEXT_LENGTH;
+        Sheet.cells[i].alignment = ALIGN_CENTER;
+        Sheet.cells[i].color = WHITE;
+        Sheet.cells[i].highlight = TRANSPARENT;
+        Sheet.cells[i].selectable = true;
     }
     for (size_t i = 0; i < LEVEL_COUNT; i++) {
-        Sheet.cellList[3 + (i * COLUMNS)].alignment = ALIGN_LEFT;
-        Sheet.cellList[3 + (i * COLUMNS)].color = COLOR_LEVEL;
-        Sheet.cellList[3 + (i * COLUMNS)].selectable = true;
+        Sheet.cells[3 + (i * COLUMNS)].alignment = ALIGN_LEFT;
+        Sheet.cells[3 + (i * COLUMNS)].color = COLOR_LEVEL;
+        Sheet.cells[3 + (i * COLUMNS)].selectable = true;
     }
-    Sheet.cellList[0].selectable = false;
-    Sheet.cellList[CELL_COUNT - 1].selectable = false;
-    Sheet.cellList[CELL_COUNT - 2].selectable = false;
-    Sheet.cellList[CELL_COUNT - 3].selectable = false;
+    Sheet.cells[0].selectable = false;
+    Sheet.cells[CELL_COUNT - 1].selectable = false;
+    Sheet.cells[CELL_COUNT - 2].selectable = false;
+    Sheet.cells[CELL_COUNT - 3].selectable = false;
     
-    Sheet.index = 0;
-    Sheet.cell = &Sheet.cellList[Sheet.index];
+    Sheet.activeCellIndex = 0;
     Sheet.players = (Players){"Player 1", "Player 2", 0, 0};
     Sheet.level_win = strCreate(1); // Is there a better way to handle this?
 
@@ -209,8 +212,8 @@ void initActionTable()
     ActionTable[SCOPE_CELL][GetKeyComboIndex(K_LEFT, M_SHIFT)] = A_SELECTCHAR;
     ActionTable[SCOPE_CELL][GetKeyComboIndex(K_RIGHT, M_SHIFT)] = A_SELECTCHAR;
 
-    ActionTable[SCOPE_CELL][GetKeyComboIndex(K_LEFT, M_CTRL_SHIFT)] = A_SELECTALLATCURSORTOWARDSDIR;
-    ActionTable[SCOPE_CELL][GetKeyComboIndex(K_RIGHT, M_CTRL_SHIFT)] = A_SELECTALLATCURSORTOWARDSDIR;
+    ActionTable[SCOPE_CELL][GetKeyComboIndex(K_LEFT, M_CTRL_SHIFT)] = A_SELECTALLFROMCURSORTOWARDSDIR;
+    ActionTable[SCOPE_CELL][GetKeyComboIndex(K_RIGHT, M_CTRL_SHIFT)] = A_SELECTALLFROMCURSORTOWARDSDIR;
     ActionTable[SCOPE_CELL][GetKeyComboIndex(K_A, M_CTRL)] = A_SELECTALL;
 
     ActionTable[SCOPE_CELL][GetKeyComboIndex(K_LEFT, M_NONE)] = A_MOVECURSOR;
@@ -221,10 +224,10 @@ void initActionTable()
     ActionTable[SCOPE_CELL][GetKeyComboIndex(K_HOME, M_NONE)] = A_MOVECURSORTOSTART;
     ActionTable[SCOPE_CELL][GetKeyComboIndex(K_END, M_NONE)] = A_MOVECURSORTOEND;
 
-    ActionTable[SCOPE_CELL][GetKeyComboIndex(K_HOME, M_SHIFT)] = A_SELECTALLATCURSORTOWARDSDIR;
-    ActionTable[SCOPE_CELL][GetKeyComboIndex(K_END, M_SHIFT)] = A_SELECTALLATCURSORTOWARDSDIR;
-    ActionTable[SCOPE_CELL][GetKeyComboIndex(K_HOME, M_CTRL_SHIFT)] = A_SELECTALLATCURSORTOWARDSDIR; // is this needed?
-    ActionTable[SCOPE_CELL][GetKeyComboIndex(K_END, M_CTRL_SHIFT)] = A_SELECTALLATCURSORTOWARDSDIR;  // is this needed?
+    ActionTable[SCOPE_CELL][GetKeyComboIndex(K_HOME, M_SHIFT)] = A_SELECTALLFROMCURSORTOWARDSDIR;
+    ActionTable[SCOPE_CELL][GetKeyComboIndex(K_END, M_SHIFT)] = A_SELECTALLFROMCURSORTOWARDSDIR;
+    ActionTable[SCOPE_CELL][GetKeyComboIndex(K_HOME, M_CTRL_SHIFT)] = A_SELECTALLFROMCURSORTOWARDSDIR; // is this needed?
+    ActionTable[SCOPE_CELL][GetKeyComboIndex(K_END, M_CTRL_SHIFT)] = A_SELECTALLFROMCURSORTOWARDSDIR;  // is this needed?
 
     ActionTable[SCOPE_CELL][GetKeyComboIndex(K_C, M_CTRL)] = A_COPY;
     ActionTable[SCOPE_SHEET][GetKeyComboIndex(K_C, M_CTRL)] = A_COPY_ALL;

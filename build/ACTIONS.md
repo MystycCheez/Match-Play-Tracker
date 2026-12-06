@@ -1,4 +1,4 @@
-# Generated from src/io.c in ExportActionTable() at Line 307
+# Generated from src/io.c in ExportActionTable() at Line 304
 
 |                KEY COMBO |                     OVERVIEW |                        SHEET |                         CELL |
 | ------------------------ | ---------------------------- | ---------------------------- | ---------------------------- |
@@ -9,7 +9,7 @@
 |                     ENTE |                              |        Navigate to next cell |   Overwrite and update score |
 |                    ESCAP |               Scope decrease |               Scope decrease | Deselect or undo and backout |
 |                    DELET |                              |             Delete cell text |             Delete selection |
-|                 BACKSPAC |                              | Delete cell text; enter cell |                       Delete |
+|                 BACKSPAC |                              | Delete cell text; enter cell |     Delete char or selection |
 |                       TA |                              |        Navigate to next cell |   Overwrite and update score |
 |                      HOM |                              |                              |         Move cursor to start |
 |                       EN |                              |                              |           Move cursor to end |
@@ -31,9 +31,9 @@
 |              Shift + LEF |                              |                              |                  Select char |
 |             Shift + RIGH |                              |                              |                  Select char |
 |            Shift + DELET |                              |                              |             Delete cell text |
-|              Shift + HOM |                              |                              |    Select from cursor by dir |
-|               Shift + EN |                              |                              |    Select from cursor by dir |
-|       Ctrl + Shift + LEF |                              |                              |    Select from cursor by dir |
-|      Ctrl + Shift + RIGH |                              |                              |    Select from cursor by dir |
-|       Ctrl + Shift + HOM |                              |                              |    Select from cursor by dir |
-|        Ctrl + Shift + EN |                              |                              |    Select from cursor by dir |
+|              Shift + HOM |                              |                              | Select from cursor towards dir |
+|               Shift + EN |                              |                              | Select from cursor towards dir |
+|       Ctrl + Shift + LEF |                              |                              | Select from cursor towards dir |
+|      Ctrl + Shift + RIGH |                              |                              | Select from cursor towards dir |
+|       Ctrl + Shift + HOM |                              |                              | Select from cursor towards dir |
+|        Ctrl + Shift + EN |                              |                              | Select from cursor towards dir |

@@ -14,7 +14,7 @@
 #define SHEET_WIDTH (BASE_CELL_WIDTH * COLUMNS)
 #define SHEET_HEIGHT (BASE_CELL_HEIGHT * ROWS)
 
-#define BASE_FONT_SIZE 16
+#define BASE_FONT_SIZE 18
 #define BASE_BUTTON_SIZE 26
 
 #define LEVEL_COUNT 20
@@ -37,3 +37,5 @@
 
 #define max(a,b) (((a) > (b)) ? (a) : (b))
 #define min(a,b) (((a) < (b)) ? (a) : (b))
+
+#define ActiveCell Sheet.cells[Sheet.activeCellIndex]

@@ -35,8 +35,8 @@ bool loadTimes()
     }
 
     ClearTimes();
-    SetText(&Sheet.cellList[1].Text, "");
-    SetText(&Sheet.cellList[2].Text, "");
+    SetText(&Sheet.cells[1].text, "");
+    SetText(&Sheet.cells[2].text, "");
 
     int c = 0;
     
@@ -45,7 +45,7 @@ bool loadTimes()
             while (c != EOF) {
                 c = fgetc(file_ptr);
                 if (c == '\n') break;
-                AppendChar(&Sheet.cellList[i].Text, c);
+                PlaceChar(&Sheet.cells[i].text, c);
             }
         }
     }
@@ -69,6 +69,7 @@ char** loadLevelText(int game)
         levelText[i] = strCreate(CELL_TEXT_LENGTH);
         fgets(levelText[i], CELL_TEXT_LENGTH, file_ptr);
         memset(strchr(levelText[i], '\n'), '\0', 1);
+        memset(strchr(levelText[i], '\r'), '\0', 1);
     }
 
     fclose(file_ptr);
@@ -116,8 +117,8 @@ void saveTimes()
 
     for (size_t i = 1; i < CELL_COUNT - 3; i++) {
         if ((i % 3 == 2) || (i % 3 == 1)) {
-            if (strlen(Sheet.cellList[i].Text.str) > 0) {
-                fprintf(file_ptr, "%s\n", Sheet.cellList[i].Text.str);
+            if (strlen(Sheet.cells[i].text.str) > 0) {
+                fprintf(file_ptr, "%s\n", Sheet.cells[i].text.str);
             } else {
                 fprintf(file_ptr, "\n");
             }
@@ -143,20 +144,20 @@ void ExportToBBCode()
 
     for (size_t i = 0; i < CELL_COUNT; i++) {
         colorText[i] = strCreate(10);
-        cellText[i] = Sheet.cellList[i].Text.str;
+        cellText[i] = Sheet.cells[i].text.str;
         if (i < 3) {
             free(colorText[i]);
-            colorText[i] = ColorToHexText(Sheet.cellList[i].color);
+            colorText[i] = ColorToHexText(Sheet.cells[i].color);
         } else {
-            if (ColorIsEqual(Sheet.cellList[i].highlight, COLOR_WIN)) {
+            if (ColorIsEqual(Sheet.cells[i].highlight, COLOR_WIN)) {
                 sprintf(colorText[i], "limegreen");
-            } else if (ColorIsEqual(Sheet.cellList[i].highlight, COLOR_LOSE)) {
+            } else if (ColorIsEqual(Sheet.cells[i].highlight, COLOR_LOSE)) {
                 sprintf(colorText[i], "red");
             } else {
                 sprintf(colorText[i], "white");
             }
             if (GVARS.vetoFlag) {
-                char* cellText = Sheet.cellList[i].Text.str;
+                char* cellText = Sheet.cells[i].text.str;
                 if (CompareSpecialText(cellText) == TEXT_VETO) {
                     free(colorText[i]);
                     colorText[i] = ColorToHexText(COLOR_LEVEL);
@@ -214,13 +215,13 @@ void ExportToBBCode()
         "Caverns\n"
         "Cradle"
     );
-    if (strlen(Sheet.cellList[CELL_COUNT - 8].Text.str) > 0) {
+    if (strlen(Sheet.cells[CELL_COUNT - 8].text.str) > 0) {
         fprintf(out_bb,
             "\n"
             "Aztec"
         );
     }
-    if (strlen(Sheet.cellList[CELL_COUNT - 5].Text.str) > 0) {
+    if (strlen(Sheet.cells[CELL_COUNT - 5].text.str) > 0) {
         fprintf(out_bb,
             "\n"
             "Egypt"

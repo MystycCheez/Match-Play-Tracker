@@ -54,25 +54,19 @@ typedef struct KeyboardState {
 
 typedef struct TextStruct {
     char str[CELL_TEXT_LENGTH];
-    size_t len;
+    size_t capacity;
     size_t cursor;
     size_t anchor;
 } TextStruct;
 
 // 5 components: gapStr, color, highlight, alignment, selectable
 typedef struct Cell {
-    TextStruct Text;
+    TextStruct text;
     Alignment alignment : 2;
     Color color;
     Color highlight;
     bool selectable;
 } Cell;
-
-typedef struct Sheet {
-    Cell* cells;
-    Cell* activeCell;
-    size_t activeCellIndex;
-} Sheet;
 
 // 4 components: p1, p2, s1, s2
 typedef struct Players {
@@ -103,15 +97,12 @@ typedef struct Globals {
     bool shouldExit;
 } Globals;
 
-// Consider renaming struct
-// 6 components: cellList, cell, players, selection, index, level_win
-typedef struct Sheet_Info {
-    Cell* cellList;
-    Cell* cell;
-    size_t index;
-    Players players;
+typedef struct Sheet_Struct {
+    Cell* cells;
+    size_t activeCellIndex;
     char* level_win;
-} Sheet_Info;
+    Players players;
+} Sheet_Struct;
 
 typedef struct UI_Elements {
     Line borders[COLUMNS + ROWS];
@@ -134,7 +125,7 @@ typedef struct Window_Elements {
 } Window_Elements;
 
 typedef struct TitleBar_Elements {
-    Texture Texture;
+    Texture texture;
     NPatchInfo NPatch;
     Rectangle Rec;
     Image Image;

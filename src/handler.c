@@ -8,7 +8,7 @@
 #include "globals.h"
 #include "structs.h"
 #include "functions.h"
-#include "gap_buffer.h"
+#include "text.h"
 #include "get.h"
 #include "handler.h"
 #include "actions.h"
@@ -39,7 +39,7 @@ void WindowDragHandler()
 void TextDragHandler()
 {
     size_t index = xToCursorIndex(Mouse.pos.x);
-    SelectToIndex(&Sheet.cell->gapStr, getMouseMoveDir(), index);
+    SelectToIndex(&ActiveCell.text, index);
 }
 
 void MouseDragHandler()
@@ -59,18 +59,18 @@ void MouseDragHandler()
 void MouseSheetHandler()
 {
     size_t index = xyToIndex(Mouse.pos);
-    if (Sheet.cellList[index].selectable) {
-        if (index == Sheet.index) {
+    if (Sheet.cells[index].selectable) {
+        if (index == Sheet.activeCellIndex) {
             GVARS.scope = SCOPE_CELL;
         } else {
             GVARS.scope = SCOPE_SHEET;
-            if ((Sheet.index % 3 != 0) && (Sheet.index > 3)) {
-                char* cellText = gapStrToStr(Sheet.cell->gapStr);
-                if (strlen(cellText) > 0) {
+            if ((Sheet.activeCellIndex % 3 != 0) && (Sheet.activeCellIndex > 3)) {
+                // char* cellText = gapStrToStr(ActiveCell.text);
+                if (ActiveCell.text.capacity > 0) {
                     CellOverwriteHandler();
                     UpdateScores();
                 }
-                free(cellText);
+                // free(cellText);
             }
             updateSheetIndex(index);
         }
@@ -103,7 +103,7 @@ void MouseCollisionHandler()
         Mouse.startDragPos = Mouse.pos;
         if (GVARS.scope == SCOPE_CELL) {
             size_t start_index = xToCursorIndex(Mouse.pos.x);
-            MoveCursorToIndex(&Sheet.cell->gapStr, start_index);
+            MoveCursorToIndex(&ActiveCell.text, start_index);
         }
     } else if (Mouse.down && !Mouse.pressed) {
         updateCollisionMap();
@@ -152,76 +152,73 @@ void MouseHandler()
 
 void EnterNavigationHandler()
 {
-    if (Sheet.index % 3 == 0) {
-        if (Sheet.index + 3 == CELL_COUNT - 3) {
+    if (Sheet.activeCellIndex % 3 == 0) {
+        if (Sheet.activeCellIndex + 3 == CELL_COUNT - 3) {
             unselectCells();
-        } else updateSheetIndex(Sheet.index + 3);
+        } else updateSheetIndex(Sheet.activeCellIndex + 3);
         return;
     }
-    if (Sheet.index == CELL_COUNT - 5) {
-        if (getOppositeCell().Text.str[0] != 0) {
+    if (Sheet.activeCellIndex == CELL_COUNT - 5) {
+        if (getOppositeCell().text.str[0] != 0) {
             unselectCells();
         } else updateSheetIndex(getOppositeCellIndex());
         return;
-    } else if (Sheet.index == CELL_COUNT - 4) {
-        if (getOppositeCell().Text.str[0] != 0) {
+    } else if (Sheet.activeCellIndex == CELL_COUNT - 4) {
+        if (getOppositeCell().text.str[0] != 0) {
             unselectCells();
         } else updateSheetIndex(getOppositeCellIndex());
         return;
     } 
-    if (Sheet.index % 3 == 2) {
-        if (getOppositeCell().Text.str[0] == 0) {
+    if (Sheet.activeCellIndex % 3 == 2) {
+        if (getOppositeCell().text.str[0] == 0) {
             updateSheetIndex(getOppositeCellIndex());
-        } else updateSheetIndex(Sheet.index + 2);
-    } else if (Sheet.index % 3 == 1) {
-        if (getOppositeCell().Text.str[0] == 0) {
+        } else updateSheetIndex(Sheet.activeCellIndex + 2);
+    } else if (Sheet.activeCellIndex % 3 == 1) {
+        if (getOppositeCell().text.str[0] == 0) {
             updateSheetIndex(getOppositeCellIndex());
-        } else updateSheetIndex(Sheet.index + 3);
+        } else updateSheetIndex(Sheet.activeCellIndex + 3);
     }
 }
 
 void CellOverwriteHandler()
 {
-    char* cellText = gapStrToStr(Sheet.cell->gapStr);
-    if (cellText[0] == '\0') {
-        free(cellText);
+    if (ActiveCell.text.str[0] == '\0') {
         return;
     }
-    if (cellText[0] == '#') {
-        setCellTextColor(cellText);
+    if (ActiveCell.text.str[0] == '#') {
+        setCellTextColor(ActiveCell.text.str);
     }
-    if (Sheet.index > 2 && Sheet.index < CELL_COUNT - 3) {
-        char *filteredText = filterCellText(Sheet.cell->Text.str);
-        OverwriteStr(&Sheet.cell->gapStr, filteredText, 0);
-        free(filteredText);
+    if (Sheet.activeCellIndex > 2 && Sheet.activeCellIndex < CELL_COUNT - 3) {
+        char filteredText[CELL_TEXT_LENGTH];
+        strcpy(filteredText, filterCellText(ActiveCell.text.str));
+        SetText(&ActiveCell.text, filteredText);
     }
     printf("CellOverwriteHandler\n");
-    free (cellText);
 }
 
 void CellInputHandler()
 {
     if (GVARS.scope == SCOPE_OVERVIEW) return;
-    if (Sheet.index == 0) return;
+    if (Sheet.activeCellIndex == 0) return;
     char key_char = 0;
 
     while ((key_char = GetCharPressed()) > 0) {
         // printf("%c\n", key_char);
         if ((key_char >= 32) && (key_char <= 125)) {
             if (GVARS.scope == SCOPE_CELL) {
-                if (Sheet.selection.len > 0) {
-                    DeleteSelection(&Sheet.cell->gapStr);
-                    placeChar(&Sheet.cell->gapStr, key_char);
-                } else placeChar(&Sheet.cell->gapStr, key_char);
+                if (ActiveCell.text.capacity > 0) {
+                    DeleteSelection(&ActiveCell.text);
+                    PlaceChar(&ActiveCell.text, key_char);
+                } else PlaceChar(&ActiveCell.text, key_char);
             } else {
                 GVARS.scope = SCOPE_CELL;
-                OverwriteStr(&Sheet.cell->gapStr, "\0", 0);
+                SetText(&ActiveCell.text, "\0");
                 CellOverwriteHandler();
                 UpdateScores();
-                placeChar(&Sheet.cell->gapStr, key_char);
+                PlaceChar(&ActiveCell.text, key_char);
             }
         }
-        printf("%s\n", gapStrToStr(Sheet.cell->gapStr));
+        printf("%s\n", ActiveCell.text.str);
     }
 }
 
@@ -236,11 +233,11 @@ void KeyHandler()
         KeyData.alt = IsKeyDown(KEY_LEFT_ALT) || IsKeyDown(KEY_RIGHT_ALT);
         
         int KeyIndex = GetKeyIndex(KeyData.pressed);
-        if (KeyIndex == -1) break;
+        if (KeyIndex == -1) return;
         int KeyCombo = GetKeyComboIndex(KeyIndex, GetModifier());
-        if (KeyCombo == UNUSED_KEY_COMBO) break;
+        if (KeyCombo == UNUSED_KEY_COMBO) return;
         Action CurrentAction = ActionTable[GVARS.scope][KeyCombo];
-        if (CurrentAction == A_DONOTHING) break;
+        if (CurrentAction == A_DONOTHING) return;
         Action_Function[CurrentAction]();
         
         printf("%s\n", GetActionText(CurrentAction));
@@ -251,14 +248,14 @@ void CursorHandler()
 {
     if (Cursor.type == MOUSE_CURSOR_DEFAULT) {
         if (GVARS.scope == SCOPE_CELL) {
-            if (CheckCollisionPointRec(Mouse.pos, getCellRect(Sheet.index))) {
+            if (CheckCollisionPointRec(Mouse.pos, getCellRect(Sheet.activeCellIndex))) {
                 SetMouseCursor(MOUSE_CURSOR_IBEAM);
                 Cursor.type = MOUSE_CURSOR_IBEAM;
             }
         }
     } else if (
         (GVARS.scope != SCOPE_CELL) || 
-        (!CheckCollisionPointRec(Mouse.pos, getCellRect(Sheet.index)))
+        (!CheckCollisionPointRec(Mouse.pos, getCellRect(Sheet.activeCellIndex)))
     ) {
         SetMouseCursor(MOUSE_CURSOR_DEFAULT);
         Cursor.type = MOUSE_CURSOR_DEFAULT;

@@ -6,8 +6,6 @@
 #include <string.h>
 #include <math.h>
 
-#include <aoi/aoi.h>
-
 #include "raylib.h"
 
 #include "globals.h"
@@ -15,102 +13,90 @@
 #include "functions.h"
 
 
-void DrawSelectionBorders(aoiData* Data)
+void DrawSelectionBorders()
 {
-    Sheet* sheet = GetUserData(Data, "Sheet");
-    UI_Elements* UI = GetUserData(Data, "UI");
-
-    if (sheet->activeCellIndex == 0) return;
-    Vector2 cellOrigin = indexToXY(sheet->activeCellIndex);
-    DrawRectangleLinesEx((Rectangle){cellOrigin.x, cellOrigin.y + 1, UI->cellWidth - 1, UI->cellHeight - 1}, 2.0, RAYWHITE);
+    if (Sheet.activeCellIndex == 0) return;
+    Vector2 cellOrigin = indexToXY(Sheet.activeCellIndex);
+    DrawRectangleLinesEx((Rectangle){cellOrigin.x, cellOrigin.y + 1, UI.cellWidth - 1, UI.cellHeight - 1}, 2.0, RAYWHITE);
 }
 
-void DrawCursor(aoiData* Data)
+void DrawCursor()
 {
-    Sheet* sheet = GetUserData(Data, "Sheet");
-    UI_Elements* UI = GetUserData(Data, "UI");
-
-    if (sheet->activeCellIndex == 0) return;
+    if (Sheet.activeCellIndex == 0) return;
     Vector2 pos = {0};
-    pos = GetCellPos(sheet->activeCellIndex);
-    float span = MeasureTextEx(UI->font, sheet->activeCell->Text.str, UI->fontSize, 1).x;
-    float offset = MeasureTextEx(UI->font, sheet->activeCell->Text.str, UI->fontSize, 1).x;
-    pos.x += (UI->cellWidth / 2) - (span / 2) + offset + 1;
+    pos = GetCellPos(Sheet.activeCellIndex);
+
+    char startToCursor[CELL_TEXT_LENGTH] = {0};
+    strncpy(startToCursor, ActiveCell.text.str, ActiveCell.text.cursor);
+
+    float span = MeasureTextEx(UI.font, ActiveCell.text.str, UI.fontSize, 1).x;
+    float offset = MeasureTextEx(UI.font, startToCursor, UI.fontSize, 1).x;
+
+    pos.x += (UI.cellWidth / 2) - (span / 2) + offset + 1;
     pos.y += 3;
-    DrawLineEx(pos, (Vector2){pos.x, pos.y + UI->cellHeight - 5}, 1.0, LIGHTGRAY);
+    DrawLineEx(pos, (Vector2){pos.x, pos.y + UI.cellHeight - 5}, 1.0, LIGHTGRAY);
 }
 
-void DrawTextCentered(aoiData* Data, Vector2 pos, Cell cell)
+void DrawTextCentered(Vector2 pos, Cell cell)
 {
-    UI_Elements* UI = GetUserData(Data, "UI");
+    Vector2 size = MeasureTextEx(UI.font, cell.text.str, UI.fontSize, 1);
 
-    Vector2 size = MeasureTextEx(UI->font, cell.Text.str, UI->fontSize, 1);
+    pos.x = round(pos.x + (UI.cellWidth / 2) - (size.x / 2));
+    pos.y = round(pos.y + (UI.cellHeight / 2) - (size.y / 2));
 
-    pos.x = round(pos.x + (UI->cellWidth / 2) - (size.x / 2));
-    pos.y = round(pos.y + (UI->cellHeight / 2) - (size.y / 2));
-
-    DrawTextEx(UI->font, cell.Text.str, pos, UI->fontSize, 1, cell.color);
+    DrawTextEx(UI.font, cell.text.str, pos, UI.fontSize, 1, cell.color);
 }
 
-void DrawTextLeftAligned(aoiData* Data, Vector2 pos, Cell cell)
+void DrawTextLeftAligned(Vector2 pos, Cell cell)
 {
-    UI_Elements* UI = GetUserData(Data, "UI");
+    Vector2 size = MeasureTextEx(UI.font, cell.text.str, UI.fontSize, 1);
 
-    Vector2 size = MeasureTextEx(UI->font, cell.Text.str, UI->fontSize, 1);
+    pos.x = round(pos.x + UI.fontSize / 2);
+    pos.y = round(pos.y + (UI.cellHeight / 2) - (size.y / 2));
 
-    pos.x = round(pos.x + UI->fontSize / 2);
-    pos.y = round(pos.y + (UI->cellHeight / 2) - (size.y / 2));
-
-    DrawTextEx(UI->font, cell.Text.str, pos, UI->fontSize, 1, cell.color);
+    DrawTextEx(UI.font, cell.text.str, pos, UI.fontSize, 1, cell.color);
 }
 
-void DrawTextAligned(aoiData* Data, Cell cell, size_t cellIndex)
+void DrawTextAligned(Cell cell, size_t cellIndex)
 {
     switch (cell.alignment) {
-    case ALIGN_LEFT:
-        DrawTextLeftAligned(Data, GetCellPos(cellIndex), cell);
-        break;
-    case ALIGN_CENTER:
-        DrawTextCentered(Data, GetCellPos(cellIndex), cell);
-        break;
-    case ALIGN_RIGHT:
-        assert(!"TODO: ALIGN_RIGHT");
-        break;
-    default:
-        assert(!"Value of cell.alignment is not valid!\n");
-        exit(-1);
+        case ALIGN_LEFT:
+            DrawTextLeftAligned(GetCellPos(cellIndex), cell);
+            break;
+        case ALIGN_CENTER:
+            DrawTextCentered(GetCellPos(cellIndex), cell);
+            break;
+        case ALIGN_RIGHT:
+            fprintf(stderr, "TODO: ALIGN_RIGHT");
+            break;
+        default:
+            fprintf(stderr, "Value of cell.alignment is not valid!\n");
     }
 }
 
-// TODO: Figure out Selection
-// void DrawTextHighlight()
-// {
-//     Vector2 pos = {0};
-//     pos = GetCellPos(Sheet.index);
-
-//     char* selectedText = strCreate(Sheet.selection.len + 1);
-//     snprintf(selectedText, Sheet.selection.len + 1, "%s", Sheet.cell->Text.str + Sheet.selection.start);
-//     snprintf(selectedText + Sheet.selection.len, 1, "%s", "\0");
-
-//     float selectionSpan = MeasureTextEx(UI.font, selectedText, UI.fontSize, 1).x;
-//     float cellTextSpan = MeasureTextEx(UI.font, Sheet.cell->Text.str, UI.fontSize, 1).x;
-
-//     char* prefix = strCreate(Sheet.selection.start + 1);
-//     memset(prefix, 0, Sheet.selection.start + 1);
-//     snprintf(prefix, Sheet.selection.start + 1, "%s", Sheet.cell->Text.str);
-//     float offset = MeasureTextEx(UI.font, prefix, UI.fontSize, 1).x;
-
-//     pos.x += (UI.cellWidth / 2) - (cellTextSpan / 2) + offset;
-//     pos.y += 1;
-//     DrawRectangleRec((Rectangle){pos.x, pos.y, selectionSpan + 2, UI.cellHeight - 2}, COLOR_HIGHLIGHT);
-
-//     free(selectedText);
-//     free(prefix);
-// }
-
 void DrawTextHighlight()
 {
+    if (Sheet.activeCellIndex == 0) return;
+    Vector2 pos = {0};
+    pos = GetCellPos(Sheet.activeCellIndex);
+    
+    size_t lo = min(ActiveCell.text.cursor, ActiveCell.text.anchor);
+    size_t hi = max(ActiveCell.text.cursor, ActiveCell.text.anchor);
 
+    char selectionOffset[CELL_TEXT_LENGTH] = {0};
+    strncpy(selectionOffset, ActiveCell.text.str, lo);
+
+    char selectionSpan[CELL_TEXT_LENGTH] = {0};
+    strncpy(selectionSpan, ActiveCell.text.str + lo, hi - lo);
+
+    float span = MeasureTextEx(UI.font, ActiveCell.text.str, UI.fontSize, 1).x;
+    float offset = MeasureTextEx(UI.font, selectionOffset, UI.fontSize, 1).x;
+    float len = MeasureTextEx(UI.font, selectionSpan, UI.fontSize, 1).x;
+
+    pos.x += (UI.cellWidth / 2) - (span / 2) + offset + 1;
+    pos.y += 3;
+    // DrawLineEx(pos, (Vector2){pos.x, pos.y + UI.cellHeight - 5}, 1.0, LIGHTGRAY);
+    DrawRectangleRec((Rectangle){pos.x, pos.y, len + 3, UI.cellHeight - 2}, COLOR_HIGHLIGHT);
 }
 
 #endif

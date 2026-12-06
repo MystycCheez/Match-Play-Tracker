@@ -43,7 +43,7 @@ int main()
     // const int RefreshRate = 10;
     SetTargetFPS(RefreshRate);
     
-    printf("test\n");
+    // printf("test\n");
     while (!GVARS.shouldExit && !WindowShouldClose())
     {
         CellInputHandler();
@@ -55,7 +55,7 @@ int main()
         ClearBackground(BACKGROUND_COLOR);
 
         // Draw Title Bar
-        DrawTextureNPatch(TitleBar.Texture, TitleBar.NPatch, TitleBar.Rec, (Vector2){0, 0}, 0, WHITE);
+        DrawTextureNPatch(TitleBar.texture, TitleBar.NPatch, TitleBar.Rec, (Vector2){0, 0}, 0, WHITE);
         DrawTextureEx(UI.buttons[BTN_EXIT].texture, UI.buttons[BTN_EXIT].pos, 0, 2, getStateColor(UI.buttons[BTN_EXIT].state));
         DrawTextureEx(UI.buttons[BTN_MINIMIZE].texture, UI.buttons[BTN_MINIMIZE].pos, 0, 2, getStateColor(UI.buttons[BTN_MINIMIZE].state));
         DrawTexturePro(Window.IconTexture, (Rectangle){0, 0, 352, 352}, (Rectangle){3, 3, 44, 44}, (Vector2){0, 0}, 0, WHITE);
@@ -76,16 +76,18 @@ int main()
         DrawRectangleGradientEx(gradBot, GRADIENT_TOP, GRADIENT_BOTTOM, GRADIENT_BOTTOM, GRADIENT_TOP);
         // Draw Cell Highlights for win/loss
         for (size_t i = 0; i < CELL_COUNT; i++)
-            DrawRectangleV(indexToXY(i), (Vector2){UI.cellWidth, UI.cellHeight}, Sheet.cellList[i].highlight);
+            DrawRectangleV(indexToXY(i), (Vector2){UI.cellWidth, UI.cellHeight}, Sheet.cells[i].highlight);
         // Draw Borders
         for (size_t i = 0; i < COLUMNS + ROWS; i++) 
             DrawLine(UI.borders[i].x1, UI.borders[i].y1, UI.borders[i].x2, UI.borders[i].y2, BORDER_COLOR);
         // Draw text highlighting
-        // TODO: Implement
+        if (ActiveCell.text.anchor != ActiveCell.text.cursor) {
+            DrawTextHighlight();
+        }
 
         // Draw Text :)
         for (size_t i = 0; i < CELL_COUNT; i++) {
-            DrawTextAligned(Sheet.cellList[i], i);
+            DrawTextAligned(Sheet.cells[i], i);
         }
         if (GVARS.scope >= SCOPE_SHEET) {
             DrawSelectionBorders();

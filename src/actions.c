@@ -7,7 +7,6 @@
 
 #include "globals.h"
 #include "structs.h"
-// #include "gap_buffer.h"
 #include "text.h"
 #include "get.h"
 #include "io.h"
@@ -28,48 +27,27 @@ void A_ScopeDecrease()
 
 void A_SelectChar()
 {
-    SelectChar(&Sheet.cell->gapStr, getMoveDir());
+    SelectChar(&ActiveCell.text, getMoveDir());
     
 }
 
 void A_SelectAll()
 {
     A_MoveCursorToStart();
-    while (SelectChar(&Sheet.cell->gapStr, DIR_RIGHT)) {
+    while (SelectChar(&ActiveCell.text, DIR_RIGHT)) {
         A_DoNothing();
     }
 }
 
-void A_SelectAllAtCursorTowardsDir()
+void A_SelectAllFromCursorTowardsDir()
 {
-    bool dir = getMoveDir();
-
-    if (Sheet.selection.len > 0) {
-        if (dir == DIR_RIGHT) {
-            if (Sheet.selection.len < gapStrLen(Sheet.cell->gapStr)) {
-                goto select;
-            } else {
-                MoveCursorToIndex(&Sheet.cell->gapStr, Sheet.selection.len);
-            }
-        } else if (dir == DIR_LEFT) {
-            if (Sheet.selection.len > Sheet.cell->gapStr.gapStart) {
-                goto select;
-            } else {
-                MoveCursorToIndex(&Sheet.cell->gapStr, Sheet.selection.start);
-            }
-        }
-    } else {
-        select: 
-        while (SelectChar(&Sheet.cell->gapStr, dir)) {
-            A_DoNothing();
-        }
-    }
+    SelectToIndex(&ActiveCell.text, ActiveCell.text.capacity);
 }
 
 void A_MoveCursor()
 {
-    CursorMoveDir(&Sheet.cell->gapStr, getMoveDir());
-    Deselect();
+    MoveCursor(&ActiveCell.text, getMoveDir());
+    printf("Cursor: %zu\n", ActiveCell.text.cursor);
 }
 
 void A_MoveCursorByToken()
@@ -79,16 +57,12 @@ void A_MoveCursorByToken()
 
 void A_MoveCursorToStart()
 {
-    MoveCursorToIndex(&Sheet.cell->gapStr, 0);
-    Deselect();
+    MoveCursorToIndex(&ActiveCell.text, 0);
 }
 
 void A_MoveCursorToEnd()
 {
-    char* text = gapStrToStr(Sheet.cell->gapStr);
-    MoveCursorToIndex(&Sheet.cell->gapStr, strlen(text));
-    Deselect();
-    free(text);
+    MoveCursorToIndex(&ActiveCell.text, ActiveCell.text.capacity);
 }
 
 void A_LoadTimes()
@@ -121,26 +95,22 @@ void A_ClearTimes()
 
 void A_Deselect_Or_Undo_Backout()
 {
-    if (Sheet.selection.len > 0) {
-        Deselect();
-    } else {
-        OverwriteStr(&Sheet.cell->gapStr, "\0", 0);
-        GVARS.scope = SCOPE_SHEET;
-    }
+    SetText(&ActiveCell.text, "\0");
+    GVARS.scope = SCOPE_SHEET;
 }
 
 void A_Overwrite_UpdateScore()
 {
-    if (Sheet.index % 3 == 0) {
+    if (Sheet.activeCellIndex % 3 == 0) {
 
     } else {
         CellOverwriteHandler();
         UpdateScores();
     }
-    Deselect();
+    
     A_NavigateToNextCell();
     A_ScopeDecrease();
-    if (Sheet.index == 0) {
+    if (Sheet.activeCellIndex == 0) {
         GVARS.scope = SCOPE_OVERVIEW;
     } else GVARS.scope = SCOPE_SHEET;
 }
@@ -152,54 +122,53 @@ void A_NavigateToNextCell()
 
 void A_Copy()
 {
-    CopyText(Sheet.cell->gapStr);
+    CopyText(ActiveCell.text.str);
 }
 
 void A_Copy_All()
 {
     A_SelectAll();
     A_Copy();
-    Deselect();
+    
 }
 
 void A_Cut()
 {
-    CopyText(Sheet.cell->gapStr);
-    DeleteSelection(&Sheet.cell->gapStr);
+    CopyText(ActiveCell.text.str);
+    DeleteSelection(&ActiveCell.text);
 }
 
 void A_Cut_All()
 {
     A_SelectAll();
     A_Copy();
-    Deselect();
+    
     A_DeleteCellText();
 }
 
 void A_Paste()
 {
-    DeleteSelection(&Sheet.cell->gapStr);
-    placeString(&Sheet.cell->gapStr, GetClipboardText());
-    Deselect();
+    DeleteSelection(&ActiveCell.text);
+    PlaceString(&ActiveCell.text, (char*)GetClipboardText());
 }
 
 void A_PasteIntoCell()
 {
     A_DeleteCellText();
-    placeString(&Sheet.cell->gapStr, GetClipboardText());
+    PlaceString(&ActiveCell.text, (char*)GetClipboardText());
     GVARS.scope = SCOPE_CELL;
 }
 
 void A_DeleteCellText()
 {
-    OverwriteStr(&Sheet.cell->gapStr, "\0", 0);
+    SetText(&ActiveCell.text, "\0");
     CellOverwriteHandler();
     UpdateScores();
 }
 
 void A_DeleteCellTextAndEnterInto()
 {
-    OverwriteStr(&Sheet.cell->gapStr, "\0", 0);
+    SetText(&ActiveCell.text, "\0");
     CellOverwriteHandler();
     UpdateScores();
     GVARS.scope = SCOPE_CELL;
@@ -207,53 +176,45 @@ void A_DeleteCellTextAndEnterInto()
 
 void A_DeleteSelection()
 {
-    DeleteSelection(&Sheet.cell->gapStr);
-    Deselect();
-}
-
-void A_DeleteChar()
-{
-    if (Sheet.selection.len > 0) A_DeleteSelection();
-    deleteCharAtCursor(&Sheet.cell->gapStr);
+    DeleteSelection(&ActiveCell.text);
 }
 
 void A_NavigateLeft()
 {
     if (
-        (Sheet.cellList[Sheet.index - 1].selectable == true) &&
-        (Sheet.index % 3 >= 1)
-    ) updateSheetIndex(Sheet.index - 1);
+        (Sheet.cells[Sheet.activeCellIndex - 1].selectable == true) &&
+        (Sheet.activeCellIndex % 3 >= 1)
+    ) updateSheetIndex(Sheet.activeCellIndex - 1);
 }
 
 void A_NavigateRight()
 {
     if (
-        (Sheet.cellList[Sheet.index + 1].selectable == true) &&
-        (Sheet.index % 3 <= 1) 
-    ) updateSheetIndex(Sheet.index + 1);
+        (Sheet.cells[Sheet.activeCellIndex + 1].selectable == true) &&
+        (Sheet.activeCellIndex % 3 <= 1) 
+    ) updateSheetIndex(Sheet.activeCellIndex + 1);
 }
 
 void A_NavigateUp()
 {
     if (
-        (Sheet.cellList[Sheet.index - 3].selectable == true) &&
-        (Sheet.index >= 3)
-    ) updateSheetIndex(Sheet.index - 3);
+        (Sheet.cells[Sheet.activeCellIndex - 3].selectable == true) &&
+        (Sheet.activeCellIndex >= 3)
+    ) updateSheetIndex(Sheet.activeCellIndex - 3);
 }
 
 void A_NavigateDown()
 {
     if (
-        (Sheet.cellList[Sheet.index + 3].selectable == true) &&
-        (Sheet.index <= CELL_COUNT - 6)
-    ) updateSheetIndex(Sheet.index + 3);
+        (Sheet.cells[Sheet.activeCellIndex + 3].selectable == true) &&
+        (Sheet.activeCellIndex <= CELL_COUNT - 6)
+    ) updateSheetIndex(Sheet.activeCellIndex + 3);
 }
 
 void A_Delete()
 {
-    if (Sheet.selection.len > 0) {
-        A_DeleteSelection();
-    } else A_DeleteChar();
+    if (ActiveCell.text.anchor != ActiveCell.text.cursor) A_DeleteSelection();
+    DeleteChar(&ActiveCell.text);
 }
 
 void A_SwapVetoColor()
@@ -262,11 +223,9 @@ void A_SwapVetoColor()
     for (size_t i = 4; i < LEVEL_COUNT * 2; i++) {
         if (!(i % 3 == 0)) {
             for (size_t n = 0; n < 3; n++) {
-                char* cellText = gapStrToStr(Sheet.cellList[i].gapStr);
-                if (CompareSpecialText(cellText) == TEXT_VETO) {
-                    SetVetoColor(&Sheet.cellList[i]);
+                if (CompareSpecialText(ActiveCell.text.str) == TEXT_VETO) {
+                    SetVetoColor(&Sheet.cells[i]);
                 }
-                free(cellText);
             }
         }
     }
@@ -274,10 +233,10 @@ void A_SwapVetoColor()
 
 void A_ResetTextColor()
 {
-    if (Sheet.index % 3 == 0) {
-        Sheet.cell->color = COLOR_LEVEL;
+    if (Sheet.activeCellIndex % 3 == 0) {
+        ActiveCell.color = COLOR_LEVEL;
     } else {
-        Sheet.cell->color = WHITE;
+        ActiveCell.color = WHITE;
     }
 }
 
