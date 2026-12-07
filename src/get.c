@@ -88,7 +88,7 @@ char* GetKeyComboText(int index)
     }
     index = (index % KEY_COUNT);
     const char* tmp = GetKeyText(index);
-    snprintf(buffer + pos, pos - size, "%s", tmp);
+    snprintf(buffer + pos, size - pos, "%s", tmp);
     return buffer;
 }
 

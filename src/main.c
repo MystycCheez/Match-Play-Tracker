@@ -71,7 +71,6 @@ int main()
         DrawTextEx(UI.font, d_down, v_down, UI.fontSize, 1, WHITE);
         DrawTextEx(UI.font, d_released, v_released, UI.fontSize, 1, WHITE);
         
-        // TODO: Make PR/Issue - DrawRectangleGradientEx() is documented incorrectly
         DrawRectangleGradientEx(gradTop, GRADIENT_TOP, GRADIENT_BOTTOM, GRADIENT_BOTTOM, GRADIENT_TOP);
         DrawRectangleGradientEx(gradBot, GRADIENT_TOP, GRADIENT_BOTTOM, GRADIENT_BOTTOM, GRADIENT_TOP);
         // Draw Cell Highlights for win/loss
