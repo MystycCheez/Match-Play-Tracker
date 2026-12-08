@@ -179,4 +179,17 @@ void CopyText(char* text)
     SetClipboardText(text);
 }
 
+// Count how many times char c appears in text limited by len
+size_t countChars(char *text, char c, size_t len)
+{
+    size_t count = 0;
+    char *p;
+    p = memchr(text, c, len);
+    while (p != NULL) {
+        p = memchr(p + 1, c, len);
+        count++;
+    }
+    return count;
+}
+
 #endif

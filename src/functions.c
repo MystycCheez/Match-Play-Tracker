@@ -102,25 +102,11 @@ char *secsToTime(size_t totalSecs)
     return time;
 }
 
-// Count how many times char c appears in text limited by len
-size_t countChars(char *text, char c, size_t len)
-{
-    size_t count = 0;
-    char *p;
-    p = memchr(text, c, len);
-    while (p != NULL) {
-        p = memchr(p + 1, c, len);
-        count++;
-    }
-    return count;
-}
-
 void setCellTextColor(char* text)
 {
     ActiveCell.color = HexToColor(text);
 }
 
-// TODO: Revist this function to deal with this silly dummy text
 // Filters string to be converted into time / Outputs "mm:ss" or "m:ss"
 char *filterCellText(char* text)
 {
@@ -129,7 +115,8 @@ char *filterCellText(char* text)
     static const char* text_veto = "Veto";
     static const char* text_dnf = "DNF";
 
-    char *filtered = strCreate(CELL_TEXT_LENGTH);
+    char* filtered = strCreate(CELL_TEXT_LENGTH);
+    char* buffer;
 
     tryagain:
     (void)0;
@@ -178,9 +165,12 @@ char *filterCellText(char* text)
             break;
         default:
             sprintf(filtered, "%s", dummy);
-        return filtered;
+            return filtered;
         }
-        return secsToTime(timeToSecs(filtered));
+        buffer = secsToTime(timeToSecs(filtered));
+        sprintf(filtered, "%s", buffer);
+        free(buffer);
+        return filtered;
     case 1:
         if (text[textLen - 3] != ':') {
             sprintf(filtered, "%s", dummy);
@@ -200,7 +190,10 @@ char *filterCellText(char* text)
             sprintf(filtered, "%s", dummy);
         return filtered;
         }
-        return secsToTime(timeToSecs(filtered));
+        buffer = secsToTime(timeToSecs(filtered));
+        sprintf(filtered, "%s", buffer);
+        free(buffer);
+        return filtered;
     case 2: // TODO: two colons (xx:xx:xx)
         if (text[textLen - 6] != ':')
             sprintf(filtered, "%s", dummy);
@@ -337,17 +330,17 @@ size_t xToCursorIndex(float inputX)
     charX += (UI.cellWidth / 2) - (span / 2);
     
     size_t index = 0;
-    char* tmp = strCreate(2);
-    memset(tmp, 0, 2);
+    char* buffer = strCreate(2);
+    memset(buffer, 0, 2);
     for (size_t i = 0; ActiveCell.text.str[i] != '\0'; i++) {
         if (inputX >= charX) {
             index = i;
         }
-        sprintf(tmp, "%c", ActiveCell.text.str[i]);
-        charX += MeasureTextEx(UI.font, tmp, UI.fontSize, 1).x;
+        sprintf(buffer, "%c", ActiveCell.text.str[i]);
+        charX += MeasureTextEx(UI.font, buffer, UI.fontSize, 1).x;
     }
     
-    free(tmp);
+    free(buffer);
     return index;
 }
 

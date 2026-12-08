@@ -15,7 +15,6 @@ Cell getOppositeCell();
 Vector2 GetCellPos(size_t index);
 size_t timeToSecs(char *time);
 char *secsToTime(size_t totalSecs);
-size_t countChars(char *text, char c, size_t len);
 void setCellTextColor(char* text);
 char *filterCellText(char *text);
 Int2 CompareTimes(size_t row);

@@ -46,6 +46,7 @@ int main()
     // printf("test\n");
     while (!GVARS.shouldExit && !WindowShouldClose())
     {
+        Window.pos = GetWindowPosition();
         CellInputHandler();
         KeyHandler();
         MouseHandler();
@@ -61,15 +62,18 @@ int main()
         DrawTexturePro(Window.IconTexture, (Rectangle){0, 0, 352, 352}, (Rectangle){3, 3, 44, 44}, (Vector2){0, 0}, 0, WHITE);
 
         // Draw Debug Elements
-        const char* d_pressed = TextFormat("p: %d", Mouse.pressed);
-        const char* d_down = TextFormat("d: %d", Mouse.down);
-        const char* d_released = TextFormat("r: %d", Mouse.released);
-        Vector2 v_pressed = {MeasureTextEx(UI.font, d_pressed, UI.fontSize, 1).x + UI.fontSize * 2, 4};
-        Vector2 v_down = {MeasureTextEx(UI.font, d_down, UI.fontSize, 1).x + v_pressed.x + UI.fontSize, 4};
-        Vector2 v_released = {MeasureTextEx(UI.font, d_released, UI.fontSize, 1).x + v_down.x + UI.fontSize, 4};
-        DrawTextEx(UI.font, d_pressed, v_pressed, UI.fontSize, 1, WHITE);
-        DrawTextEx(UI.font, d_down, v_down, UI.fontSize, 1, WHITE);
-        DrawTextEx(UI.font, d_released, v_released, UI.fontSize, 1, WHITE);
+        // const char* d_pressed = TextFormat("p: %d", Mouse.pressed);
+        // const char* d_down = TextFormat("d: %d", Mouse.down);
+        // const char* d_released = TextFormat("r: %d", Mouse.released);
+        const char* d_xy = TextFormat("x, y: %f, %f", Mouse.pos.x, Mouse.pos.y);
+        // Vector2 v_pressed = {MeasureTextEx(UI.font, d_pressed, UI.fontSize, 1).x + UI.fontSize * 2, 4};
+        // Vector2 v_down = {MeasureTextEx(UI.font, d_down, UI.fontSize, 1).x + v_pressed.x + UI.fontSize, 4};
+        // Vector2 v_released = {MeasureTextEx(UI.font, d_released, UI.fontSize, 1).x + v_down.x + UI.fontSize, 4};
+        Vector2 v_xy = {MeasureTextEx(UI.font, d_xy, UI.fontSize, 1).x - 350, 4};
+        // DrawTextEx(UI.font, d_pressed, v_pressed, UI.fontSize, 1, WHITE);
+        // DrawTextEx(UI.font, d_down, v_down, UI.fontSize, 1, WHITE);
+        // DrawTextEx(UI.font, d_released, v_released, UI.fontSize, 1, WHITE);
+        DrawTextEx(UI.font, d_xy, v_xy, UI.fontSize, 1, WHITE);
         
         DrawRectangleGradientEx(gradTop, GRADIENT_TOP, GRADIENT_BOTTOM, GRADIENT_BOTTOM, GRADIENT_TOP);
         DrawRectangleGradientEx(gradBot, GRADIENT_TOP, GRADIENT_BOTTOM, GRADIENT_BOTTOM, GRADIENT_TOP);

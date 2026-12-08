@@ -19,8 +19,9 @@ void ExitHandler()
     GVARS.shouldExit = true;
 }
 
-void MouseHoverHandler()
+void MouseMoveHandler()
 {
+    updateCollider();
     for (int i = 0; i < BTN_COUNT; i++) {
         if (i == Mouse.current) {
             UI.buttons[i].state = STATE_BTN_HIGHLIGHTED;
@@ -28,6 +29,7 @@ void MouseHoverHandler()
     }
 }
 
+#ifdef PLATFORM_WINDOWS
 void WindowDragHandler()
 {
     Vector2 windowPos = GetWindowPosition();
@@ -35,6 +37,16 @@ void WindowDragHandler()
     windowPos.y += Mouse.pos.y - Mouse.startDragPos.y;
     SetWindowPosition(windowPos.x, windowPos.y);
 }
+#endif
+#ifdef PLATFORM_LINUX
+// TODO
+void WindowDragHandler()
+{
+    Window.pos.x = Window.startDragPos.x + ((Mouse.pos.x - Mouse.startDragPos.x) * 2);
+    Window.pos.y = Window.startDragPos.y + ((Mouse.pos.y - Mouse.startDragPos.y) * 2);
+    SetWindowPosition(Window.pos.x, Window.pos.y);
+}
+#endif
 
 void TextDragHandler()
 {
@@ -44,6 +56,8 @@ void TextDragHandler()
 
 void MouseDragHandler()
 {
+    updateCollisionMap();
+    updateCollider();
     if (Mouse.startDrag == TITLEBAR) {
         WindowDragHandler();
     } else if (Mouse.startDrag == SHEET) {
@@ -93,31 +107,31 @@ void MouseReleaseHandler()
     }
 }
 
+void MousePressedHandler()
+{
+    Mouse.startDrag = Mouse.current;
+    Mouse.startDragPos = Mouse.pos;
+    Mouse.absoluteStartDragPos = Mouse.absolutePos;
+    Window.startDragPos = Window.pos;
+    if (Mouse.current == SHEET) {
+        MouseSheetHandler();
+    }
+    if (GVARS.scope == SCOPE_CELL) {
+        size_t start_index = xToCursorIndex(Mouse.pos.x);
+        MoveCursorToIndex(&ActiveCell.text, start_index);
+    }
+}
+
 void MouseCollisionHandler()
 {
     if (Mouse.pressed) {
-        if (Mouse.current == SHEET) {
-            MouseSheetHandler();
-        }
-        Mouse.startDrag = Mouse.current;
-        Mouse.startDragPos = Mouse.pos;
-        if (GVARS.scope == SCOPE_CELL) {
-            size_t start_index = xToCursorIndex(Mouse.pos.x);
-            MoveCursorToIndex(&ActiveCell.text, start_index);
-        }
+        MousePressedHandler();
     } else if (Mouse.down && !Mouse.pressed) {
-        updateCollisionMap();
-        updateCollider();
         MouseDragHandler();
     } else if (Mouse.released) {
-        if (Mouse.current == Mouse.startDrag) {
-            MouseReleaseHandler();
-        }
-        Mouse.startDrag = Mouse.current;
-        Mouse.startDragPos = Mouse.pos;
+        MouseReleaseHandler();
     } else {
-        updateCollider();
-        MouseHoverHandler();
+        MouseMoveHandler();
     }
 }
 
@@ -142,6 +156,7 @@ void updateCollisionMap()
 void MouseHandler()
 {
     Mouse.pos = GetMousePosition();
+    Mouse.absolutePos = (Vector2){GetMousePosition().x + GetWindowPosition().x, GetMousePosition().y + GetWindowPosition().y};
     Mouse.down = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
     Mouse.pressed = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
     Mouse.released = IsMouseButtonReleased(MOUSE_BUTTON_LEFT);

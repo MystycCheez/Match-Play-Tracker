@@ -19,5 +19,6 @@ bool DeleteSelection(TextStruct* Text);
 bool DeleteChar(TextStruct* Text);
 
 void CopyText(char* text);
+size_t countChars(char *text, char c, size_t len);
 
 #endif

@@ -147,10 +147,8 @@ void ExportToBBCode()
     char* colorText[CELL_COUNT];
 
     for (size_t i = 0; i < CELL_COUNT; i++) {
-        colorText[i] = strCreate(10);
         cellText[i] = Sheet.cells[i].text.str;
         if (i < 3) {
-            free(colorText[i]);
             colorText[i] = ColorToHexText(Sheet.cells[i].color);
         } else {
             if (ColorIsEqual(Sheet.cells[i].highlight, COLOR_WIN)) {
@@ -163,7 +161,6 @@ void ExportToBBCode()
             if (GVARS.vetoFlag) {
                 char* cellText = Sheet.cells[i].text.str;
                 if (CompareSpecialText(cellText) == TEXT_VETO) {
-                    free(colorText[i]);
                     colorText[i] = ColorToHexText(COLOR_LEVEL);
                 }
             }

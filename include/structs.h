@@ -42,6 +42,8 @@ typedef struct MouseState {
     bool released;
     Vector2 pos;
     Vector2 startDragPos;
+    Vector2 absolutePos;
+    Vector2 absoluteStartDragPos;
     CollisionMap Collision;
 } MouseState;
 
@@ -117,6 +119,8 @@ typedef struct UI_Elements {
 
 typedef struct Window_Elements {
     Vector2 scaleDPI;
+    Vector2 pos;
+    Vector2 startDragPos;
     float Width;
     float Height;
     Image Icon;
